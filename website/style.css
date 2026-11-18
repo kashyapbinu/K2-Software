@@ -830,6 +830,60 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-2); outl
 .dl-meta strong { color: var(--text); font-weight: 600; }
 .dl-meta a { color: #58a6ff; text-decoration: none; }
 .dl-meta a:hover { text-decoration: underline; }
+/* ── Download sign-in (auth.js) ── */
+.auth-status { margin-top: 14px; font-size: 0.82rem; color: var(--muted); }
+.auth-status strong { color: var(--text); font-weight: 600; }
+.auth-signout {
+  background: none; border: 0; padding: 0; font: inherit;
+  color: #58a6ff; cursor: pointer;
+}
+.auth-signout:hover { text-decoration: underline; }
+html.auth-open { overflow: hidden; }
+.auth-modal {
+  position: fixed; inset: 0; z-index: 1000;
+  display: grid; place-items: center; padding: 16px;
+}
+.auth-modal[hidden] { display: none; }
+.auth-backdrop {
+  position: absolute; inset: 0;
+  background: rgba(3, 5, 10, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: auth-fade 0.2s ease-out;
+}
+.auth-card {
+  position: relative; width: 100%; max-width: 440px;
+  border: 1px solid rgba(255, 107, 53, 0.3);
+  border-radius: 24px;
+  background:
+    radial-gradient(600px 260px at 50% -10%, rgba(255, 107, 53, 0.16), transparent),
+    var(--bg-2);
+  padding: 44px 32px 30px;
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  animation: auth-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.auth-card h3 { font-size: 1.6rem; line-height: 1.2; margin: 16px 0 12px; }
+.auth-sub { color: var(--muted); font-size: 0.95rem; margin-bottom: 26px; }
+.auth-google { width: 100%; justify-content: center; border: 0; cursor: pointer; font-family: inherit; }
+.auth-google svg { background: #fff; border-radius: 50%; padding: 2px; }
+.auth-google:disabled { opacity: 0.6; cursor: progress; transform: none; }
+.auth-err { margin-top: 14px; color: #ff8a80; font-size: 0.86rem; }
+.auth-fine { margin-top: 22px; font-size: 0.76rem; color: var(--muted); line-height: 1.6; }
+.auth-fine a { color: #58a6ff; text-decoration: none; }
+.auth-fine a:hover { text-decoration: underline; }
+.auth-x {
+  position: absolute; top: 12px; right: 14px;
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--panel-border); background: var(--panel);
+  color: var(--muted); font-size: 1.3rem; line-height: 1; cursor: pointer;
+}
+.auth-x:hover { color: var(--text); background: rgba(255, 255, 255, 0.07); }
+@keyframes auth-fade { from { opacity: 0; } }
+@keyframes auth-rise { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .auth-backdrop, .auth-card { animation: none; } }
+@media (max-width: 480px) { .auth-card { padding: 40px 20px 24px; } }
+
 .dl-steps {
   max-width: 660px;
   margin: 56px auto 0;

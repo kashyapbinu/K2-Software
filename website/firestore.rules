@@ -1,0 +1,19 @@
+rules_version = '2';
+// Paste into Firebase console → Firestore Database → Rules.
+// Signed-in visitors may add one download record for themselves.
+// Nobody can read, change or delete records from the website; you read them
+// in the console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /downloads/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'page', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.at == request.time
+        && request.resource.data.name is string && request.resource.data.name.size() < 200
+        && request.resource.data.page is string && request.resource.data.page.size() < 100;
+      allow read, update, delete: if false;
+    }
+  }
+}
