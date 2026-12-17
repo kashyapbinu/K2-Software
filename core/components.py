@@ -796,6 +796,37 @@ COMPONENT_TYPES = {
 }
 
 
+def add_ballast(assembly, mass: float, location: str = "nose") -> "MassComponent":
+    """Add *mass* kg of ballast to *assembly* and return the new component.
+
+    "nose": at the forward end of the forward-most body tube, which is the
+    base of the nose cone. "tail": at the aft end of the aft-most body tube.
+
+    Only body tubes and stages hold children (``can_have_children``), and
+    ``RocketAssembly.all_components`` walks only those. The AI assistant
+    parented nose ballast to the NoseCone itself: it went into the tree,
+    was never counted, and the reply quoted an unchanged CG as the
+    corrected one (rocket.ork, 0.1 kg: CG 0.907 m before and after).
+    Raises ValueError when the design has no body tube or *mass* <= 0.
+    """
+    if not (mass > 0 and math.isfinite(mass)):
+        raise ValueError("ballast mass must be a positive number")
+    if location not in ("nose", "tail"):
+        raise ValueError("ballast location must be 'nose' or 'tail'")
+    assembly._recompute_positions()
+    tubes = [c for c in assembly.all_components() if isinstance(c, BodyTube)]
+    if not tubes:
+        raise ValueError("the design has no body tube to hold ballast")
+    tube = (min if location == "nose" else max)(tubes, key=lambda c: c.position)
+    mc = MassComponent(f"Ballast ({mass * 1000:.0f} g)")
+    mc.mass = float(mass)
+    if location == "tail":
+        mc._ork_pos = 0.0          # aft edge flush with the tube's aft end
+        mc._ork_rel = "bottom"
+    assembly.add_component(tube, mc)
+    return mc
+
+
 class RocketAssembly:
     """Top-level rocket containing stages and their components."""
 

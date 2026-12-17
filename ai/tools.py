@@ -246,8 +246,9 @@ class ToolBridge(QObject):
         return {"changed": name, "from": old, "to": v, "unit": unit, **self._stability()}
 
     def tool_add_mass(self, mass_kg, location="nose"):
-        """Ballast: the standard stability fix. Adds a MassComponent to the nose cone
-        (or the aft-most body tube for 'tail')."""
+        """Ballast: the standard stability fix. Adds a MassComponent at the nose
+        cone's base (or the aft end of the aft-most body tube for 'tail');
+        see core.components.add_ballast."""
         asm, ws = self._assembly()
         if asm is None:
             s = self.mw.engine.state
@@ -258,24 +259,14 @@ class ToolBridge(QObject):
             new_cg = (s.dry_mass * s.dry_cg + m * pos) / total if total > 0 else s.dry_cg
             self.mw.engine.update(dry_mass=total, dry_cg=new_cg)
             return {"added_kg": m, "at_m_from_nose": round(pos, 3), **self._stability()}
-        from core.components import MassComponent, NoseCone, BodyTube
+        from core.components import add_ballast
         m = float(mass_kg)
-        if m <= 0:
-            return {"error": "mass_kg must be positive"}
-        comps = list(asm.all_components())
-        if location == "nose":
-            parent = next((c for c in comps if isinstance(c, NoseCone)), None)
-        else:
-            parent = next((c for c in reversed(comps) if isinstance(c, BodyTube)), None)
-        if parent is None:
-            parent = next((c for c in comps if isinstance(c, BodyTube)), None)
-        if parent is None:
-            return {"error": "assembly has no nose cone or body tube to attach ballast to"}
-        mc = MassComponent(f"Ballast ({m*1000:.0f} g)")
-        mc.mass = m
-        asm.add_component(parent, mc)
+        try:
+            mc = add_ballast(asm, m, location)
+        except ValueError as exc:
+            return {"error": str(exc)}
         ws._on_component_edited()
-        return {"added_kg": m, "parent": parent.name,
+        return {"added_kg": m, "parent": mc.parent.name,
                 "at_m_from_nose": round(mc.cg_position(), 3), **self._stability()}
 
     def _catalog(self) -> list[dict]:
