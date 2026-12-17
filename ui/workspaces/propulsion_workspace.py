@@ -73,10 +73,8 @@ class PropulsionWorkspace(QWidget):
         self._refresh_stage_combo()
 
     def _load_motors(self):
-        p = Path(__file__).parent.parent.parent / "data" / "motors.json"
-        try:
-            with open(p, encoding="utf-8") as f: return json.load(f)
-        except: return []
+        from core.motor_catalog import load_catalog
+        return load_catalog()
 
     def _unique_diameters_mm(self):
         ds = {round(m.get("diameter", 0) * 1000) for m in self._motors if m.get("diameter")}
@@ -410,19 +408,8 @@ class PropulsionWorkspace(QWidget):
             self._apply_motor(self._none_motor())
         else:
             m = self._filtered[idx - 1]
-            prop, dry = self._sanitized_masses(m)
-            self._apply_motor(dict(
-                motor_designation=m["designation"], motor_avg_thrust=m["avg_thrust"],
-                # 0 = the catalogue gives no peak. It was stored as 1.4 x the
-                # average, which then read as a rated value in the report and
-                # the structural load cases. The thrust curve still assumes
-                # that peak (staging.trapezoid_thrust_curve), and says so.
-                motor_max_thrust=m.get("max_thrust", 0.0),
-                motor_total_impulse=m["total_impulse"], motor_burn_time=m["burn_time"],
-                propellant_mass=prop, propellant_mass_initial=prop,
-                motor_dry_mass=dry,
-                motor_length=m.get("length", 0.0),
-                custom_thrust_curve=[]))
+            from core.motor_catalog import motor_state_fields
+            self._apply_motor(motor_state_fields(m))
             self._curve_source = "estimated"
             self._load_real_curve(m.get("motor_id", ""), m["total_impulse"])
         self._update_display()
@@ -475,30 +462,10 @@ class PropulsionWorkspace(QWidget):
 
     @staticmethod
     def _sanitized_masses(m) -> tuple:
-        """(propellant_mass, dry_mass) with catalog-data repair.
-
-        ThrustCurve hybrids (Contrail, SkyRipper, RATT…) list only the fuel
-        grain as propellant_mass — the oxidizer is missing, so the implied
-        Isp is absurd (500–16000 s) and the sim would deplete almost no mass
-        while delivering the full impulse. Reconstruct an effective expended
-        mass from the impulse at a typical delivered Isp instead. Also guards
-        corrupt entries where propellant_mass exceeds total_mass.
-        """
-        imp = m.get("total_impulse", 0.0)
-        prop = m.get("propellant_mass", 0.0)
-        total = m.get("total_mass", 0.0)
-        isp = imp / (prop * 9.81) if prop > 0 else 0.0
-        if prop <= 0 or isp > 350.0 or (total > 0 and prop >= total):
-            prop_fixed = imp / (9.81 * 200.0)   # typical delivered Isp ≈ 200 s
-            if total > 0:
-                prop_fixed = min(prop_fixed, 0.9 * total)
-            logger.warning(
-                f"Motor {m.get('designation')}: implausible catalog masses "
-                f"(prop={prop*1000:.1f} g, Isp={isp:.0f} s) — using effective "
-                f"expended mass {prop_fixed*1000:.1f} g (hybrid oxidizer not in catalog)")
-            prop = prop_fixed
-        dry = max(0.0, total - prop)
-        return prop, dry
+        """(propellant_mass, dry_mass) with catalog-data repair; see
+        core.motor_catalog.sanitized_masses."""
+        from core.motor_catalog import sanitized_masses
+        return sanitized_masses(m)
 
     def _on_state_changed(self, state):
         # Body diameter may have changed -> refresh fit-body filter + selection sync

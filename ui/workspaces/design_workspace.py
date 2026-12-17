@@ -198,54 +198,12 @@ class DesignWorkspace(QWidget):
 
     def _sync_to_engine(self):
         """Push assembly-computed values to the RocketStateEngine."""
-        asm = self.assembly
-        asm._recompute_positions()
-
         # Turn off generic length-based estimation since we have real components
         self.engine.auto_estimate_properties = False
-
-        # Find first fin set position for the dynamic AeroModel
-        fin_pos = 0.0
-        for c in asm.all_components():
-            from core.components import TrapezoidalFinSet
-            if isinstance(c, TrapezoidalFinSet):
-                fin_pos = c._position
-                break
-
-        # Motor AFT-end position (OR convention: motor loads flush with the
-        # mount's aft end; engine subtracts motor_length/2 to get the motor CG).
-        motor_pos = asm.total_length()
-        for c in reversed(list(asm.all_components())):
-            if getattr(c, 'is_motor_mount', False):
-                motor_pos = c._position + c.component_length()
-                break
-
-        # Nose and fin dimensions go with the rest. The sim builds its own
-        # AeroModel from these flat fields, and sized a generic fin from the
-        # body wherever one was still zero.
-        from core.staging import (assembly_aero_geometry, assembly_recovery,
-                                  build_stages_config)
-
-        self.engine.update(
-            # The stage list a staged flight reads: each stage's geometry,
-            # mass, balance and motor ([] for a single stage). It was rebuilt
-            # only when the Propulsion tab was shown, so a fin or a mass
-            # changed here was not the one that flew until that tab had been
-            # opened again.
-            stages_config=build_stages_config(asm),
-            **assembly_recovery(asm),
-            name=asm.name,
-            length=asm.total_length(),
-            diameter=asm.max_diameter(),
-            fin_count=asm.fin_count(),
-            fin_position=fin_pos,
-            motor_position=motor_pos,
-            dry_mass=asm.total_mass(),
-            cg=asm.compute_cg(),
-            dry_cg=asm.compute_cg(),
-            cp=asm.compute_cp(),
-            **assembly_aero_geometry(asm),
-        )
+        # The fields themselves come from core.staging, which the headless
+        # MCP server (k2mcp) also calls, so both fly the same rocket.
+        from core.staging import assembly_state_fields
+        self.engine.update(**assembly_state_fields(self.assembly))
 
     def reset_camera(self):
         self.viewer.reset_camera()

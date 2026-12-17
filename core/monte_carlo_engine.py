@@ -233,6 +233,31 @@ class MonteCarloResults:
     def rail_exit_vel_std(self): return self.rail_exit_velocity_std
 
 
+# ── Reading a finished run (the Monte Carlo tab, the report, k2mcp) ──
+
+def landing_points(r) -> list:
+    """(north, east) landing points of the statistics' valid runs; the flight
+    frame is +X north, +Y east."""
+    xs = r.landing_x_values if r.landing_x_values else [run.landing_x for run in r.runs]
+    ys = r.landing_y_values if r.landing_y_values else [run.landing_y for run in r.runs]
+    return [(float(n), float(e)) for n, e in zip(xs, ys)
+            if math.isfinite(n) and math.isfinite(e)]
+
+
+def landing_dispersion(r):
+    """The dispersion ellipse every view of a Monte Carlo run uses."""
+    from core.landing_map import fit_dispersion
+    return fit_dispersion(landing_points(r))
+
+
+def run_summaries(r) -> list:
+    """FlightSummary of every run that is a real flight (no divergence, no
+    refused config), for the rules check."""
+    from core.batch_simulation import result_diverged
+    from core.flight_summary import FlightSummary
+    return [FlightSummary.from_batch(run) for run in r.runs if not result_diverged(run)]
+
+
 # ─────────────────────────────────────────────────────────────────────
 #  Background worker thread (runs sims sequentially, no pickling needed)
 # ─────────────────────────────────────────────────────────────────────

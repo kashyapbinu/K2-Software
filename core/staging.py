@@ -411,6 +411,62 @@ def assembly_recovery(assembly) -> dict:
     return {"recovery_canopies": rows}
 
 
+def assembly_state_fields(assembly) -> dict:
+    """Every RocketState field the design tree decides, as one dict for
+    ``RocketStateEngine.update``.
+
+    This is what the Design tab pushes on each edit
+    (``DesignWorkspace._sync_to_engine``) and what the headless MCP server
+    pushes after it opens or edits a design: one function, so the two cannot
+    fly different rockets. The caller also sets the engine's
+    ``auto_estimate_properties`` to False (real components, no estimate).
+    """
+    from core.components import TrapezoidalFinSet
+
+    asm = assembly
+    asm._recompute_positions()
+
+    # First fin set position for the dynamic AeroModel.
+    fin_pos = 0.0
+    for c in asm.all_components():
+        if isinstance(c, TrapezoidalFinSet):
+            fin_pos = c._position
+            break
+
+    # Motor AFT-end position (OR convention: motor loads flush with the
+    # mount's aft end; engine subtracts motor_length/2 to get the motor CG).
+    motor_pos = asm.total_length()
+    for c in reversed(list(asm.all_components())):
+        if getattr(c, 'is_motor_mount', False):
+            motor_pos = c._position + c.component_length()
+            break
+
+    cg = asm.compute_cg()
+    return dict(
+        # The stage list a staged flight reads: each stage's geometry,
+        # mass, balance and motor ([] for a single stage). It was rebuilt
+        # only when the Propulsion tab was shown, so a fin or a mass
+        # changed in the Design tab was not the one that flew until that
+        # tab had been opened again.
+        stages_config=build_stages_config(asm),
+        **assembly_recovery(asm),
+        name=asm.name,
+        length=asm.total_length(),
+        diameter=asm.max_diameter(),
+        fin_count=asm.fin_count(),
+        fin_position=fin_pos,
+        motor_position=motor_pos,
+        dry_mass=asm.total_mass(),
+        cg=cg,
+        dry_cg=cg,
+        cp=asm.compute_cp(),
+        # Nose and fin dimensions go with the rest. The sim builds its own
+        # AeroModel from these flat fields, and sized a generic fin from the
+        # body wherever one was still zero.
+        **assembly_aero_geometry(asm),
+    )
+
+
 def build_stages_config(assembly) -> list:
     """Build the ignition-order stages_config list from a UI RocketAssembly.
 

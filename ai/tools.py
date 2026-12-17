@@ -276,32 +276,12 @@ class ToolBridge(QObject):
     def tool_search_motors(self, impulse_class=None, min_impulse_Ns=None, max_impulse_Ns=None,
                            max_diameter_mm=None, min_avg_thrust_N=None, manufacturer=None,
                            limit=10):
-        out = []
-        for m in self._catalog():
-            if impulse_class and m.get("class", "").upper() != str(impulse_class).upper():
-                continue
-            imp = m.get("total_impulse", 0.0)
-            if min_impulse_Ns is not None and imp < float(min_impulse_Ns):
-                continue
-            if max_impulse_Ns is not None and imp > float(max_impulse_Ns):
-                continue
-            if max_diameter_mm is not None and m.get("diameter", 0) * 1000 > float(max_diameter_mm) + 1e-6:
-                continue
-            if min_avg_thrust_N is not None and m.get("avg_thrust", 0) < float(min_avg_thrust_N):
-                continue
-            if manufacturer and str(manufacturer).lower() not in str(m.get("manufacturer", "")).lower():
-                continue
-            out.append({
-                "designation": m.get("designation"), "manufacturer": m.get("manufacturer"),
-                "class": m.get("class"), "diameter_mm": round(m.get("diameter", 0) * 1000),
-                "length_mm": round(m.get("length", 0) * 1000) if m.get("length") else None,
-                "total_impulse_Ns": round(imp, 1), "avg_thrust_N": round(m.get("avg_thrust", 0), 1),
-                "burn_time_s": round(m.get("burn_time", 0), 2),
-                "total_mass_kg": round(m.get("total_mass", 0), 3),
-                "availability": m.get("availability")})
-        out.sort(key=lambda r: r["total_impulse_Ns"])
-        n = len(out)
-        return {"matches": n, "motors": out[: max(1, min(int(limit or 10), 30))]}
+        from core.motor_catalog import search_motors
+        return search_motors(self._catalog(), impulse_class=impulse_class,
+                             min_impulse_Ns=min_impulse_Ns, max_impulse_Ns=max_impulse_Ns,
+                             max_diameter_mm=max_diameter_mm,
+                             min_avg_thrust_N=min_avg_thrust_N,
+                             manufacturer=manufacturer, limit=limit)
 
     def tool_select_motor(self, designation):
         ws = getattr(self.mw, "propulsion_ws", None)
@@ -319,13 +299,8 @@ class ToolBridge(QObject):
         if idx is not None:
             ws.motor_combo.setCurrentIndex(idx + 1)
         else:
-            prop, dry = ws._sanitized_masses(m)
-            ws._apply_motor(dict(
-                motor_designation=m["designation"], motor_avg_thrust=m["avg_thrust"],
-                motor_max_thrust=m.get("max_thrust", 0.0),   # 0 = not given
-                motor_total_impulse=m["total_impulse"], motor_burn_time=m["burn_time"],
-                propellant_mass=prop, propellant_mass_initial=prop, motor_dry_mass=dry,
-                motor_length=m.get("length", 0.0), custom_thrust_curve=[]))
+            from core.motor_catalog import motor_state_fields
+            ws._apply_motor(motor_state_fields(m))
             ws._load_real_curve(m.get("motor_id", ""), m["total_impulse"])
             ws._update_display()
         s = self.mw.engine.state
