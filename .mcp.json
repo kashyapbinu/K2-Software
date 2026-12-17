@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "k2": {
+      "command": "python",
+      "args": ["-m", "k2mcp"],
+      "env": {"QT_API": "pyqt6"}
+    }
+  }
+}

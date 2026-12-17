@@ -32,6 +32,10 @@ for pkg in ("pyvista", "pyvistaqt", "vtkmodules", "qtawesome", "sklearn", "repor
 
 datas += collect_data_files("matplotlib")
 hiddenimports += collect_submodules("scipy")
+# `K2.exe --mcp` (main.py): the MCP server imports its tools lazily, and its
+# load_example_rocket tool reads the canonical validation rocket.
+hiddenimports += collect_submodules("k2mcp")
+hiddenimports += ["validation.cases.rocket_canonical"]
 
 a = Analysis(
     ["main.py"],
@@ -43,9 +47,11 @@ a = Analysis(
     hooksconfig={},
     runtime_hooks=[],
     # Dev-only trees — never imported by the app, keep them out of the bundle.
+    # (validation/ is not excluded: only what is imported is bundled, which is
+    # the canonical rocket the MCP server's example loads.)
     # PyQt5/PySide* excluded: this machine has PyQt5 installed alongside PyQt6,
     # and PyInstaller aborts if it sees two Qt bindings. The app uses PyQt6 only.
-    excludes=["tests", "validation", "scratch", "pytest", "_pytest",
+    excludes=["tests", "scratch", "pytest", "_pytest",
               "PyQt5", "PySide2", "PySide6", "shiboken2", "shiboken6"],
     noarchive=False,
 )

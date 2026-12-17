@@ -138,4 +138,10 @@ if __name__ == "__main__":
         sys.argv = [_target] + sys.argv[3:]
         runpy.run_path(_target, run_name="__main__")
         sys.exit(0)
+    # `K2.exe --mcp`: the MCP server over stdio (k2mcp), so an installed copy
+    # serves Claude and other MCP clients without a source checkout. Before
+    # main(): setup_logging writes to stdout, which here is the protocol.
+    if len(sys.argv) >= 2 and sys.argv[1] == "--mcp":
+        from k2mcp.server import main as mcp_main
+        sys.exit(mcp_main())
     main()

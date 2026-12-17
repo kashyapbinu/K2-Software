@@ -4,6 +4,10 @@ Integrated aerospace digital twin for high-power and experimental rockets: 6DOF
 flight simulation, aerodynamics, propulsion / internal ballistics, structures,
 recovery, CFD and FEM tooling, with a PyQt6 desktop UI.
 
+**Current release: v1.0.0.** Download the Windows installer (`K2-Setup.exe`)
+from the [latest release](https://github.com/kashyapbinu/K2-Software/releases/latest);
+installed copies update themselves through the in-app updater.
+
 ## Modules
 
 | Package | Purpose |
@@ -37,6 +41,19 @@ scikit-learn>=1.3
 pip install -r requirements.txt
 python main.py
 ```
+
+## Use K2 from Claude (MCP server)
+
+K2 can be driven by Claude Code, Claude Desktop or any other MCP client: open
+a project or an OpenRocket file, pick a motor, add ballast, fly it, run Monte
+Carlo, solve ballast or airbrake area for a target apogee, check rules and
+write the technical report, with no window open. With the app installed:
+
+```
+claude mcp add k2 -- "C:\Program Files\K2 AeroSim\K2.exe" --mcp
+```
+
+From source: `python -m k2mcp`. Tools and setup: [`k2mcp/README.md`](k2mcp/README.md).
 
 ## Notes
 
