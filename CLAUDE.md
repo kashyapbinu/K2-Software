@@ -9,9 +9,9 @@ fix this file.
 A Windows desktop app (PyQt6) for designing and analysing high-power and
 experimental rockets: design tree, motors, 6DOF flight, Monte Carlo,
 optimisation, CFD (SU2), FEM (CalculiX), flutter, a 3D mission view and an AI
-assistant. Shipped version: **v0.2.0** (2026-10-04), installer built by GitHub
-Actions and delivered through the in-app updater. **v1.0.0** is bumped and on
-`main`, not yet tagged (see section 5).
+assistant. Shipped versions: v0.2.0 (2026-10-04), v1.0.0; installer built by GitHub
+Actions and delivered through the in-app updater. v1.0.0 is tagged; **v1.1.0**
+(MCP server) is the release in progress (see section 5).
 
 **Who it is for:** university competition teams (Spaceport America Cup / IREC,
 EuRoC, Launch Canada and similar) first, small launch startups second. Hobby
@@ -44,6 +44,8 @@ and control included. OpenRocket and RocketPy each cover part of that.
 | `ui/main_window.py`, `ui/workspaces/` | 12 tabs; one workspace per file |
 | `ui/pdf_report.py` | `save_report()`: cover table + figures → PDF |
 | `validation/`, `tests/validation/` | Benchmarks against OpenRocket, SU2, CalculiX and published data |
+| `k2mcp/` | MCP server (`python -m k2mcp`, stdio, no extra dependency): open / edit / fly / Monte Carlo / rules / report headless. Calls the app's code only; registered in `.mcp.json` as `k2` |
+| `core/motor_catalog.py` | Catalogue load, search, and catalogue entry → state fields (Propulsion tab, AI assistant, MCP) |
 | `website/` | Marketing site (Netlify) |
 
 Built with no UI yet: `environment/weather_profiles.py`,
@@ -86,7 +88,8 @@ These rules exist because each was broken at least once.
    means zero; a missing component means none.
 3. **Design → state goes through `core/staging.py`.** Anything the sim needs
    from the component tree is added to `assembly_aero_geometry` or
-   `assembly_recovery` and pushed in `DesignWorkspace._sync_to_engine`. Then
+   `assembly_recovery` and returned by `assembly_state_fields`, which both
+   `DesignWorkspace._sync_to_engine` and `k2mcp` push. Then
    `BatchSimConfig.from_rocket_state` has to carry it too, or Monte Carlo and
    the optimiser fly a different rocket from the Simulation tab.
 4. **Two flight engines, one physics.** `simulation_engine.py` and
@@ -173,6 +176,10 @@ Working habits for this repo:
 
 ## 5. Current position
 
+**v1.1.0 (2026-12-17): the MCP server release** (below). Fast suite 896
+passed; slow suite not re-run for it (no solver or physics code changed;
+user's call). The v1.0.0 notes that follow are history.
+
 **v1.0.0 release in progress (2026-11-16).** Everything below is committed
 and pushed: `main` and `fix/post-0.1.10-audit` both at `48430f5`
 (`chore(release): bump version to 1.0.0`; `core/version.py` and
@@ -193,6 +200,38 @@ and pushed: `main` and `fix/post-0.1.10-audit` both at `48430f5`
   glut64.dll, then `git tag v1.0.0 && git push origin v1.0.0` from `main`
   (CI builds the installer and publishes the Release). Website and README
   still say 0.2.0.
+
+**Claude as a GitHub contributor — pending, user will decide later
+(raised 2026-11-21).** Every commit is authored by the user, but 156 of
+163 carry a `Co-Authored-By: Claude … <noreply@anthropic.com>` trailer, so
+GitHub lists Claude as a contributor. Options put to the user:
+- Remove it from history: back up (`git bundle`), stash the working tree,
+  strip the trailer on every branch and tag (`git filter-repo
+  --message-callback`, or `filter-branch --msg-filter`), force-push the 4
+  remote branches and all tags. Every hash changes; other clones must
+  re-clone; release tags move (installers stay attached); old commit links
+  break; GitHub's contributor cache takes hours to days to refresh.
+  Irreversible on GitHub — do not start without the user's go-ahead.
+- Stop it going forward: `"includeCoAuthoredBy": false` in Claude Code
+  settings. Not applied yet.
+Until the user decides, keep the trailer convention as it is.
+
+**MCP server — shipped in v1.1.0 (2026-12-17).** `k2mcp/` (see its README):
+`python -m k2mcp` from source, `K2.exe --mcp` installed (handled in
+`main.py` before `main()`, since the app's logging writes to stdout). 21
+tools; `test_mcp_server.py`, `test_ballast.py`, `test_motor_catalog.py`.
+Commits `91be7f6` (ballast fix), `55126d7` (shared helpers), `55920e0`
+(server). `K2.exe --mcp` was checked on a local PyInstaller build over pipes
+(stderr piped and discarded): flight, Monte Carlo and report work, apogee
+equals the source run. `K2.spec` no longer excludes `validation/` (the
+example rocket is a hidden import; only imported modules are bundled).
+README documents `claude mcp add k2 -- "C:\Program Files\K2 AeroSim\K2.exe" --mcp`.
+- Website does not mention MCP yet (ask the user before publishing).
+- Not exposed yet: CFD, structures, flutter; component edits beyond fins, nose
+  and ballast.
+- Open (app, pre-existing): opening a flat project after a design-tree one
+  leaves `engine.auto_estimate_properties` False, so CP is not re-estimated on
+  edits (the MCP session resets it; `MainWindow._on_open` does not).
 
 **Done** (each with tests; see `git log`):
 
