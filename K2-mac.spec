@@ -88,8 +88,8 @@ app = BUNDLE(
     info_plist={
         "CFBundleName": "K2",
         "CFBundleDisplayName": "K2 Aerospace",
-        "CFBundleShortVersionString": "1.0.0",
-        "CFBundleVersion": "1.0.0",
+        "CFBundleShortVersionString": "1.1.0",
+        "CFBundleVersion": "1.1.0",
         "NSHighResolutionCapable": True,
         "NSRequiresAquaSystemAppearance": False,   # allow dark mode
         "LSMinimumSystemVersion": "12.0",

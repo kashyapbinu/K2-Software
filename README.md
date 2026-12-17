@@ -4,7 +4,7 @@ Integrated aerospace digital twin for high-power and experimental rockets: 6DOF
 flight simulation, aerodynamics, propulsion / internal ballistics, structures,
 recovery, CFD and FEM tooling, with a PyQt6 desktop UI.
 
-**Current release: v1.0.0.** Download the Windows installer (`K2-Setup.exe`)
+**Current release: v1.1.0.** Download the Windows installer (`K2-Setup.exe`)
 from the [latest release](https://github.com/kashyapbinu/K2-Software/releases/latest);
 installed copies update themselves through the in-app updater.
 
